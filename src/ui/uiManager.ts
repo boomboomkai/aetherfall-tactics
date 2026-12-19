@@ -6,7 +6,7 @@ import { GameState, SHOP_ODDS, XP_TABLE } from '../engine/gameState';
 import { pixelToHex } from '../engine/hexGrid';
 import { BoardRenderer } from '../engine/renderer';
 import { TraitId, UnitInstance } from '../types';
-import { buildChampionPortraitSvg } from './portraitSvg';
+import { buildChampionPixelImg } from './pixelSprites';
 
 type CodexTab = 'champions' | 'traits' | 'items' | 'lore';
 
@@ -580,7 +580,7 @@ export class UIManager {
         html += `
           <div class="bench-slot filled cost-${def.cost}" data-unit-uid="${unit.uid}" title="單擊檢視/穿裝，雙擊快速上場，右鍵出售">
             <div class="bench-unit">
-              <div style="width:38px;height:38px;flex-shrink:0">${buildChampionPortraitSvg(def, 38)}</div>
+              <div style="width:38px;height:38px;flex-shrink:0">${buildChampionPixelImg(def, 38)}</div>
               <div class="bench-unit-info">
                 <div class="bench-unit-name">${shortName}</div>
                 <div class="bench-unit-sub">${'★'.repeat(unit.star)} ${itemIcons}</div>
@@ -637,7 +637,7 @@ export class UIManager {
         return `
           <div class="shop-card cost-${def.cost} ${canUpgrade ? 'can-upgrade' : ''}" data-shop-idx="${idx}">
             ${canUpgrade ? '<span class="upgrade-tag">可升星!</span>' : ownedCount === 1 ? '<span class="upgrade-tag" style="background:#38bdf8">已有 1</span>' : ''}
-            <div style="width:54px;height:54px;flex-shrink:0">${buildChampionPortraitSvg(def, 54)}</div>
+            <div style="width:54px;height:54px;flex-shrink:0">${buildChampionPixelImg(def, 54)}</div>
             <div class="shop-card-body">
               <div class="shop-card-name">${def.name.split('·')[1] ?? def.name}</div>
               <div class="shop-card-traits">${traitTags}</div>
@@ -882,7 +882,7 @@ export class UIManager {
           </div>
           <div class="modal-body">
             <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px">
-              <div style="width:82px;height:82px;flex-shrink:0">${buildChampionPortraitSvg(def, 82)}</div>
+              <div style="width:82px;height:82px;flex-shrink:0">${buildChampionPixelImg(def, 82)}</div>
               <div>
                 <div style="font-size:13px;color:#38bdf8;font-weight:700">${def.title} ｜ ${def.cost} 費英雄</div>
                 <div style="margin:4px 0">${def.traits.map(t => `<span class="feature-pill" style="padding:2px 8px;font-size:11px">${TRAITS[t].icon} ${TRAITS[t].name}</span>`).join(' ')}</div>
@@ -951,7 +951,7 @@ export class UIManager {
         c => `
         <div class="codex-card" style="border-color:${c.cost === 5 ? '#fbbf24' : c.cost === 4 ? '#c084fc' : 'rgba(148,163,184,0.25)'}">
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
-            <div style="width:44px;height:44px;flex-shrink:0">${buildChampionPortraitSvg(c, 44)}</div>
+            <div style="width:44px;height:44px;flex-shrink:0">${buildChampionPixelImg(c, 44)}</div>
             <div>
               <div style="font-weight:800;color:#fde68a">${c.name}</div>
               <div style="font-size:11px;color:#94a3b8">${c.cost} 費 ｜ ${c.traits.map(t => TRAITS[t].icon + TRAITS[t].name).join(' ')}</div>

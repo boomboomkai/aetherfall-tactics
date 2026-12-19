@@ -1,6 +1,7 @@
 import { BattleUnit, HexCoord, UnitInstance } from '../types';
 import { CHAMPIONS } from '../data/champions';
 import { ITEMS } from '../data/items';
+import { getChampionPixelSprite } from '../ui/pixelSprites';
 import {
   BOARD_COLS,
   BOARD_ROWS,
@@ -99,7 +100,7 @@ export class BoardRenderer {
     if (this.draggingUnitUid && this.dragPos) {
       const u = state.units.find(x => x.uid === this.draggingUnitUid);
       if (u) {
-        this.drawUnitToken(ctx, u.defId, u.star, 'player', u.items, this.dragPos.x, this.dragPos.y, 1, 1, 0, 0, false, false, false, 1.12);
+        this.drawPixelCharacter(ctx, u.defId, u.star, 'player', u.items, this.dragPos.x, this.dragPos.y, 1, 1, 0, 0, false, false, false, 1.15, 1, 0, 0, false);
       }
     }
 
@@ -197,10 +198,10 @@ export class BoardRenderer {
     // 1. 預覽本關敵方陣容（半透明警示，讓玩家能針對刺客或主坦調整站位！）
     const stage = state.getCurrentStage();
     ctx.save();
-    ctx.globalAlpha = 0.78;
+    ctx.globalAlpha = 0.80;
     for (const e of stage.enemies) {
       const p = hexToPixel(e.col, e.row, this.layout);
-      this.drawUnitToken(ctx, e.defId, e.star, 'enemy', e.items ?? [], p.x, p.y, 1, 0.3, 0, 0, false, false, !!e.isBoss, 0.96);
+      this.drawPixelCharacter(ctx, e.defId, e.star, 'enemy', e.items ?? [], p.x, p.y, 1, 0.3, 0, 0, false, false, !!e.isBoss, 0.96, -1, 0, 0, false);
     }
     ctx.restore();
 
@@ -208,7 +209,7 @@ export class BoardRenderer {
     for (const u of state.getBoardUnits()) {
       if (u.uid === this.draggingUnitUid) continue;
       const p = hexToPixel(u.col ?? 3, u.row ?? 4, this.layout);
-      this.drawUnitToken(ctx, u.defId, u.star, 'player', u.items, p.x, p.y, 1, 0.3, 0, 0, false, false, false, 1.0);
+      this.drawPixelCharacter(ctx, u.defId, u.star, 'player', u.items, p.x, p.y, 1, 0.3, 0, 0, false, false, false, 1.0, 1, 0, 0, false);
     }
 
     // 備戰期中央半透明人口提示
@@ -230,16 +231,16 @@ export class BoardRenderer {
     const sortedUnits = [...b.units].filter(u => u.alive).sort((a, b2) => a.y - b2.y);
 
     for (const u of sortedUnits) {
-      const scale = u.castAnimTimer > 0 ? 1.14 : u.attackAnimTimer > 0 ? 1.08 : 1.0;
-      const offsetY = u.attackAnimTimer > 0 ? -4 : 0;
-      this.drawUnitToken(
+      const scale = u.castAnimTimer > 0 ? 1.15 : u.attackAnimTimer > 0 ? 1.07 : 1.0;
+      const isMoving = Math.hypot(u.targetX - u.x, u.targetY - u.y) > 4;
+      this.drawPixelCharacter(
         ctx,
         u.defId,
         u.star,
         u.team,
         u.items,
         u.x,
-        u.y + offsetY,
+        u.y,
         Math.max(0, u.hp / u.maxHp),
         Math.max(0, u.mana / u.maxMana),
         u.shield / u.maxHp,
@@ -247,7 +248,11 @@ export class BoardRenderer {
         u.stunTimer > 0,
         u.burnTimer > 0,
         !!u.isBoss,
-        scale
+        scale,
+        u.facing,
+        u.attackAnimTimer,
+        u.castAnimTimer,
+        isMoving
       );
     }
 
@@ -373,7 +378,7 @@ export class BoardRenderer {
     }
   }
 
-  private drawUnitToken(
+  private drawPixelCharacter(
     ctx: CanvasRenderingContext2D,
     defId: string,
     star: 1 | 2 | 3,
@@ -388,119 +393,159 @@ export class BoardRenderer {
     isStunned: boolean,
     isBurning: boolean,
     isBoss: boolean,
-    scale: number
+    scale: number,
+    facing: number,
+    attackAnim: number,
+    castAnim: number,
+    isMoving: boolean
   ): void {
     const def = CHAMPIONS[defId] ?? CHAMPIONS.sol_recruit;
-    const baseR = this.layout.hexRadius * (isBoss ? 0.82 : 0.64) * scale;
+    // 點陣角色尺寸依星級與 Boss 稍微放大，辨識度極高
+    const starScale = star === 3 ? 1.20 : star === 2 ? 1.08 : 1.0;
+    const spriteSize = Math.round(this.layout.hexRadius * (isBoss ? 1.95 : 1.48) * starScale * scale);
+    const half = spriteSize / 2;
+
+    // 獨立相位雙幀呼吸動畫
+    const phaseOffset = (x * 0.03 + y * 0.02) % 2;
+    const frame: 0 | 1 = Math.floor((this.animTime * 2.6 + phaseOffset)) % 2 === 0 ? 0 : 1;
+    const sprite = getChampionPixelSprite(defId, frame);
+
+    // 動作位移：移動彈跳、攻擊前衝、施法微浮
+    const walkHop = isMoving ? -Math.abs(Math.sin(this.animTime * 14)) * 6 : 0;
+    const attackLungeX = attackAnim > 0 ? facing * Math.sin((attackAnim / 0.22) * Math.PI) * 9 : 0;
+    const castFloatY = castAnim > 0 ? -Math.sin((castAnim / 0.45) * Math.PI) * 7 : 0;
 
     ctx.save();
     ctx.translate(x, y);
 
-    // 3 星璀璨旋轉星環光翼！
+    // 1. 地面柔光投影 + 細緻敵我陣營腳環（低調不搶戲，保留 RPG 戰場感）
+    const footY = half * 0.42;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(0, footY, half * 0.56, half * 0.22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle =
+      team === 'enemy'
+        ? isBoss
+          ? 'rgba(244, 63, 94, 0.85)'
+          : 'rgba(251, 113, 133, 0.58)'
+        : star === 3
+          ? 'rgba(253, 224, 71, 0.92)'
+          : star === 2
+            ? 'rgba(56, 189, 248, 0.72)'
+            : 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = star === 3 || isBoss ? 2.4 : 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, footY, half * 0.62, half * 0.25, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 3 星或 Boss 專屬腳底旋轉星陣
     if (star === 3 || isBoss) {
       ctx.save();
-      ctx.rotate(this.animTime * 1.6);
-      ctx.strokeStyle = isBoss ? '#f43f5e' : '#fde047';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([6, 4]);
+      ctx.translate(0, footY);
+      ctx.scale(1, 0.42);
+      ctx.rotate(this.animTime * 1.8);
+      ctx.strokeStyle = isBoss ? '#c084fc' : '#fde047';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
       ctx.beginPath();
-      ctx.arc(0, 0, baseR + 6, 0, Math.PI * 2);
+      ctx.arc(0, 0, half * 0.78, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // 陣營底座陰影與外環
-    ctx.beginPath();
-    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
-    const grad = ctx.createRadialGradient(-baseR * 0.25, -baseR * 0.25, 2, 0, 0, baseR);
-    grad.addColorStop(0, hitFlash > 0 ? '#ffffff' : def.visual.accentColor);
-    grad.addColorStop(0.55, def.visual.primaryColor);
-    grad.addColorStop(1, '#0f172a');
-    ctx.fillStyle = grad;
-    ctx.fill();
+    // 2. 施法能量光暈
+    if (castAnim > 0) {
+      ctx.save();
+      const aura = ctx.createRadialGradient(0, -4, 4, 0, -4, half * 0.95);
+      aura.addColorStop(0, `${def.visual.accentColor}99`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -4, half * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
-    // 敵我區分邊框 + 星級光圈
-    ctx.lineWidth = star === 3 ? 3.5 : star === 2 ? 2.6 : 2;
-    ctx.strokeStyle =
-      team === 'enemy'
-        ? (isBoss ? '#f43f5e' : '#fb7185')
-        : star === 3
-          ? '#fde047'
-          : star === 2
-            ? '#38bdf8'
-            : '#e2e8f0';
-    ctx.stroke();
+    // 3. 繪製銳利點陣角色本體（依面向自動翻轉）
+    ctx.save();
+    ctx.translate(attackLungeX, walkHop + castFloatY - half * 0.14);
+    if (facing < 0) {
+      ctx.scale(-1, 1);
+    }
+    ctx.imageSmoothingEnabled = false;
+    if (hitFlash > 0) {
+      ctx.filter = 'brightness(2.2)';
+    }
+    ctx.drawImage(sprite, -half, -half, spriteSize, spriteSize);
+    ctx.filter = 'none';
+    ctx.restore();
 
-    // 中央陣營徽記與名稱簡寫
-    ctx.font = `${Math.round(baseR * 0.92)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(def.visual.emblem, 0, -2);
-
-    // 英雄名字短標
-    const shortName = def.name.split('·')[1] ?? def.name.slice(0, 3);
-    ctx.font = `bold ${Math.max(9, Math.round(baseR * 0.42))}px "Noto Sans TC", sans-serif`;
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.lineWidth = 2.5;
-    ctx.strokeText(shortName, 0, baseR * 0.65);
-    ctx.fillText(shortName, 0, baseR * 0.65);
-
-    // 灼燒與眩暈視覺提示
+    // 4. 異常狀態圖標（灼燒 / 眩暈）
     if (isBurning) {
       ctx.font = '12px sans-serif';
-      ctx.fillText('🔥', baseR * 0.75, -baseR * 0.3);
+      ctx.textAlign = 'center';
+      ctx.fillText('🔥', half * 0.55, -half * 0.35);
     }
     if (isStunned) {
       ctx.font = '13px sans-serif';
-      ctx.fillText('💫', 0, -baseR - 22);
+      ctx.textAlign = 'center';
+      ctx.fillText('💫', 0, -half - 20);
     }
 
-    // 星級徽章（血條上方）
-    const starText = '★'.repeat(star);
-    ctx.font = 'bold 11px sans-serif';
-    ctx.fillStyle = star === 3 ? '#fde047' : star === 2 ? '#38bdf8' : '#cbd5e1';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 2.5;
-    ctx.strokeText(starText, 0, -baseR - 13);
-    ctx.fillText(starText, 0, -baseR - 13);
-
-    // 血條與魔力條
-    const barW = Math.max(38, baseR * 2.1);
-    const barH = 6;
+    // 5. 頭頂星級與血條 / 魔力條
+    const barW = Math.max(38, this.layout.hexRadius * 1.12);
+    const barH = 5.5;
     const barX = -barW / 2;
-    const barY = -baseR - 8;
+    const barY = -half - 7;
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-    ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 5);
+    const starText = '★'.repeat(star);
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = star === 3 ? '#fde047' : star === 2 ? '#38bdf8' : '#cbd5e1';
+    ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+    ctx.lineWidth = 2.4;
+    ctx.strokeText(starText, 0, barY - 4);
+    ctx.fillText(starText, 0, barY - 4);
 
-    // HP 條
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+    ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 4.5);
+
     ctx.fillStyle = team === 'player' ? '#22c55e' : '#ef4444';
     ctx.fillRect(barX, barY, barW * Math.min(1, hpRatio), barH);
 
-    // 護盾條（疊加在血條右側白色）
     if (shieldRatio > 0.01) {
       ctx.fillStyle = '#f8fafc';
       const sw = barW * Math.min(1, shieldRatio);
       ctx.fillRect(barX + barW - sw, barY, sw, barH);
     }
 
-    // 魔力條
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(barX, barY + barH + 1, barW * Math.min(1, manaRatio), 2.5);
+    ctx.fillRect(barX, barY + barH + 1, barW * Math.min(1, manaRatio), 2.2);
 
-    // 穿戴裝備小圖示（棋子底部）
+    // 6. 腳底英雄短名與裝備小圖示
+    const shortName = def.name.split('·')[1] ?? def.name.slice(0, 3);
+    ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+    ctx.lineWidth = 2.6;
+    ctx.strokeText(shortName, 0, footY + 11);
+    ctx.fillStyle = team === 'player' ? '#f8fafc' : '#fecdd3';
+    ctx.fillText(shortName, 0, footY + 11);
+
     if (items.length > 0) {
       const startX = -((items.length - 1) * 12) / 2;
-      ctx.font = '11px sans-serif';
+      ctx.font = '10px sans-serif';
       items.forEach((id, idx) => {
         const it = ITEMS[id];
         if (!it) return;
         const ix = startX + idx * 12;
-        const iy = baseR + 9;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        const iy = footY + 23;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
         ctx.beginPath();
-        ctx.arc(ix, iy, 7, 0, Math.PI * 2);
+        ctx.arc(ix, iy, 6.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = it.color;
         ctx.lineWidth = 1.2;
