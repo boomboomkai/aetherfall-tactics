@@ -1,0 +1,156 @@
+import { AugmentDef } from '../types';
+
+/**
+ * 18 種「星辰聖約」強化符文（在 1-3、2-3、3-3 回合觸發三選一）
+ */
+export const AUGMENTS: AugmentDef[] = [
+  // ===== 白銀階 (Silver) =====
+  {
+    id: 'aug_gold_stash',
+    name: '星庫補助金',
+    tier: 'silver',
+    icon: '💰',
+    description: '立即獲得 12 金幣與 1 件隨機裝備散件。',
+    effectKey: 'instant_gold_12_item',
+  },
+  {
+    id: 'aug_free_reroll',
+    name: '星盤洞察',
+    tier: 'silver',
+    icon: '🔄',
+    description: '每回合開始獲得 2 次免費商店刷新。',
+    effectKey: 'free_reroll_2',
+  },
+  {
+    id: 'aug_cyber_hp',
+    name: '星核植入',
+    tier: 'silver',
+    icon: '❤️',
+    description: '穿戴裝備的友軍獲得 +240 最大生命值與 +18 攻擊力。',
+    effectKey: 'equipped_stats',
+  },
+  {
+    id: 'aug_fast_xp',
+    name: '紀元博學者',
+    tier: 'silver',
+    icon: '📚',
+    description: '立即獲得 12 點經驗值，之後每回合額外獲得 +2 經驗。',
+    effectKey: 'bonus_xp',
+  },
+  {
+    id: 'aug_vampirism',
+    name: '星血契約',
+    tier: 'silver',
+    icon: '🩸',
+    description: '全體友軍獲得 +15% 全能吸血。',
+    effectKey: 'team_lifesteal_15',
+  },
+  {
+    id: 'aug_iron_wall',
+    name: '不動星壘',
+    tier: 'silver',
+    icon: '🛡️',
+    description: '全體友軍開戰獲得 +35 護甲與 +35 魔抗。',
+    effectKey: 'team_resists_35',
+  },
+
+  // ===== 黃金階 (Gold) =====
+  {
+    id: 'aug_rich_get_richer',
+    name: '黃金複利',
+    tier: 'gold',
+    icon: '👑',
+    description: '立即獲得 16 金幣，且最大利息上限由 5 提升至 8！',
+    effectKey: 'max_interest_8',
+  },
+  {
+    id: 'aug_jeweled_lotus',
+    name: '璀璨星蓮',
+    tier: 'gold',
+    icon: '🪷',
+    description: '全體友軍技能可以暴擊，並獲得 +25% 暴擊率。',
+    effectKey: 'spell_crit_25',
+  },
+  {
+    id: 'aug_ascension',
+    name: '星界飛昇',
+    tier: 'gold',
+    icon: '⚡',
+    description: '戰鬥開始 10 秒後，全體友軍造成傷害提升 +40%！',
+    effectKey: 'ascension_40',
+  },
+  {
+    id: 'aug_forge_master',
+    name: '星鍛大師',
+    tier: 'gold',
+    icon: '🔨',
+    description: '立即獲得 1 件隨機完整成裝與 1 件裝備散件。',
+    effectKey: 'instant_completed_and_comp',
+  },
+  {
+    id: 'aug_mana_battery',
+    name: '秘法蓄能陣',
+    tier: 'gold',
+    icon: '🔋',
+    description: '全體友軍開戰時立即獲得 +30 魔力，並提升 +25% 法術強度。',
+    effectKey: 'team_mana_ap',
+  },
+  {
+    id: 'aug_overdrive',
+    name: '極限超頻',
+    tier: 'gold',
+    icon: '⚙️',
+    description: '全體友軍獲得 +30% 攻擊速度與 +15 攻擊力。',
+    effectKey: 'team_as_30',
+  },
+
+  // ===== 星耀階 (Prismatic) =====
+  {
+    id: 'aug_tactician_crown',
+    name: '弈神冠冕',
+    tier: 'prismatic',
+    icon: '🌟',
+    description: '你的最大上場人口數永久 +1！並立即獲得 10 金幣。',
+    effectKey: 'max_team_plus_1',
+  },
+  {
+    id: 'aug_legendary_call',
+    name: '傳說召臨',
+    tier: 'prismatic',
+    icon: '🐉',
+    description: '立即獲得 1 張隨機 5 費傳說英雄與 1 件隨機成裝！',
+    effectKey: 'instant_5cost_and_item',
+  },
+  {
+    id: 'aug_star_blessing',
+    name: '創世星佑',
+    tier: 'prismatic',
+    icon: '✨',
+    description: '全體友軍 +450 最大生命值、+30 攻擊力、+35 法術強度。',
+    effectKey: 'team_mega_stats',
+  },
+  {
+    id: 'aug_phoenix_pact',
+    name: '不死鳥聖約',
+    tier: 'prismatic',
+    icon: '🔥',
+    description: '弈士立即回復 25 點生命值，且全隊每回合戰鬥獲得 300 護盾。',
+    effectKey: 'heal_player_and_shield',
+  },
+  {
+    id: 'aug_triple_forge',
+    name: '群星寶庫',
+    tier: 'prismatic',
+    icon: '💎',
+    description: '立即獲得 2 件隨機完整成裝與 8 金幣！',
+    effectKey: 'two_completed_items',
+  },
+  {
+    id: 'aug_three_star_god',
+    name: '星階共鳴',
+    tier: 'prismatic',
+    icon: '🌠',
+    description: '每名 2 星友軍額外 +20% 傷害，每名 3 星友軍額外 +50% 傷害與 400 生命！',
+    effectKey: 'star_resonance',
+  },
+];

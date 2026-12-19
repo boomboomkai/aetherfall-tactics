@@ -1,0 +1,852 @@
+:root {
+  --bg-deep: #060913;
+  --bg-panel: rgba(13, 20, 38, 0.90);
+  --bg-card: rgba(20, 30, 56, 0.94);
+  --border-gold: rgba(251, 191, 36, 0.34);
+  --border-cyan: rgba(56, 189, 248, 0.32);
+  --text-main: #f1f5f9;
+  --text-sub: #94a3b8;
+  --gold: #fbbf24;
+  --cyan: #38bdf8;
+  --purple: #c084fc;
+  --danger: #f43f5e;
+  --success: #34d399;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+}
+
+/* ===== 標題畫面 ===== */
+.title-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #1e1b4b 0%, #0b1124 55%, #04060d 100%);
+  z-index: 50;
+  padding: 24px;
+  text-align: center;
+}
+
+.title-badge {
+  font-family: 'Cinzel', serif;
+  letter-spacing: 0.28em;
+  font-size: 13px;
+  color: var(--cyan);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.title-main {
+  font-size: clamp(36px, 5vw, 60px);
+  font-weight: 900;
+  background: linear-gradient(135deg, #fef08a 0%, #fbbf24 45%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(251, 191, 36, 0.28));
+  margin-bottom: 14px;
+}
+
+.title-lore {
+  max-width: 640px;
+  line-height: 1.75;
+  color: #cbd5e1;
+  font-size: 15px;
+  margin-bottom: 28px;
+}
+
+.title-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  max-width: 720px;
+  margin-bottom: 32px;
+}
+
+.feature-pill {
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid var(--border-gold);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: #fde68a;
+}
+
+.title-actions {
+  display: flex;
+  gap: 16px;
+}
+
+/* ===== 通用按鈕 ===== */
+.btn {
+  border: 1px solid var(--border-gold);
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: var(--text-main);
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.15s, border-color 0.15s;
+  font-family: inherit;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.25);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #090d1a;
+  border-color: #fde68a;
+  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.35);
+}
+
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 6px 26px rgba(251, 191, 36, 0.55);
+}
+
+.btn-cyan {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  border-color: #7dd3fc;
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+  border-color: #fda4af;
+}
+
+.btn-lg {
+  padding: 13px 32px;
+  font-size: 16px;
+  border-radius: 12px;
+}
+
+/* ===== 主遊戲畫面三段式 Grid ===== */
+.game-layout {
+  display: grid;
+  grid-template-rows: 54px 1fr 196px;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-deep);
+}
+
+/* 頂部 HUD */
+.top-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(10, 15, 30, 0.92) 100%);
+  border-bottom: 1px solid var(--border-gold);
+  gap: 12px;
+  z-index: 10;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage-pill {
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid var(--border-gold);
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hp-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hp-track {
+  width: 90px;
+  height: 10px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f43f5e, #22c55e);
+  transition: width 0.3s;
+}
+
+.gold-pill {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 4px 12px;
+  color: #fde047;
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.streak-pill {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+/* 中央三欄：左側羈絆 | 中央六角棋盤 | 右側資訊與裝備 */
+.center-area {
+  display: grid;
+  grid-template-columns: 220px 1fr 245px;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.side-panel {
+  background: var(--bg-panel);
+  border-right: 1px solid rgba(148, 163, 184, 0.16);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.side-panel.right {
+  border-right: none;
+  border-left: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.panel-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+  padding-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* 羈絆列表 */
+.trait-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.trait-item.active {
+  background: rgba(30, 41, 59, 0.92);
+  border-color: var(--gold);
+  box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.12);
+}
+
+.trait-item:hover {
+  border-color: var(--cyan);
+}
+
+.trait-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.trait-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.trait-name {
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+}
+
+.trait-tiers {
+  font-size: 10px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+
+.trait-tiers .lit {
+  color: var(--gold);
+  font-weight: 800;
+}
+
+/* 已選聖約徽章 */
+.augment-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  background: rgba(30, 27, 75, 0.7);
+  border: 1px solid rgba(192, 132, 252, 0.4);
+}
+
+/* 中央 Canvas 容器 */
+.board-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#board-canvas {
+  display: block;
+  cursor: grab;
+}
+
+#board-canvas:active {
+  cursor: grabbing;
+}
+
+/* 浮動通知 Toasts */
+.toast-stack {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.toast-msg {
+  background: rgba(9, 13, 26, 0.92);
+  border: 1px solid var(--border-gold);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+
+/* 回合結束橫幅 */
+.round-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(9, 13, 26, 0.94);
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  padding: 18px 36px;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(251, 191, 36, 0.35);
+  z-index: 25;
+}
+
+/* 右側 DPS 與裝備庫 */
+.dps-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+
+.dps-bar-bg {
+  height: 6px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.dps-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.item-slot {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.item-slot:hover {
+  transform: scale(1.06);
+  border-color: var(--gold);
+}
+
+.item-slot.selected {
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.65);
+  background: rgba(251, 191, 36, 0.18);
+}
+
+.item-hint {
+  font-size: 11px;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.7);
+  padding: 6px 8px;
+  border-radius: 8px;
+  line-height: 1.45;
+}
+
+/* ===== 底部操作與商店區 ===== */
+.bottom-dock {
+  background: linear-gradient(180deg, rgba(12, 18, 35, 0.96) 0%, #070b17 100%);
+  border-top: 1px solid var(--border-gold);
+  display: grid;
+  grid-template-rows: 62px 1fr;
+  padding: 6px 14px;
+  gap: 6px;
+}
+
+/* 備戰席 */
+.bench-row {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+  align-items: stretch;
+}
+
+.bench-slot {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px dashed rgba(125, 211, 252, 0.25);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.bench-slot.filled {
+  border-style: solid;
+  background: rgba(30, 41, 59, 0.92);
+}
+
+.bench-slot:hover {
+  border-color: var(--gold);
+}
+
+.bench-unit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  width: 100%;
+  height: 100%;
+}
+
+.bench-unit-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.bench-unit-name {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bench-unit-sub {
+  font-size: 10px;
+  color: #fde047;
+}
+
+/* 下半部：控制鈕 + 5 張商店卡 */
+.shop-row {
+  display: grid;
+  grid-template-columns: 225px 1fr 136px;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.econ-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+
+.level-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.xp-bar {
+  height: 6px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+}
+
+.odds-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-sub);
+}
+
+.econ-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 5px;
+}
+
+.econ-btns .btn {
+  padding: 6px 6px;
+  font-size: 11px;
+}
+
+.shop-cards {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.shop-card {
+  position: relative;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 2px solid #475569;
+  padding: 6px 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.12s, box-shadow 0.15s;
+}
+
+.shop-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+.shop-card.empty {
+  opacity: 0.25;
+  cursor: default;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.shop-card.cost-1 { border-color: #64748b; }
+.shop-card.cost-2 { border-color: #22c55e; }
+.shop-card.cost-3 { border-color: #38bdf8; }
+.shop-card.cost-4 { border-color: #c084fc; }
+.shop-card.cost-5 {
+  border-color: #fbbf24;
+  box-shadow: inset 0 0 18px rgba(251, 191, 36, 0.22);
+}
+
+.shop-card.can-upgrade {
+  box-shadow: 0 0 16px rgba(253, 224, 71, 0.55);
+}
+
+.upgrade-tag {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  background: #fde047;
+  color: #090d1a;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
+.shop-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.shop-card-name {
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-card-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+.shop-card-cost {
+  font-size: 12px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.battle-cta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.battle-cta .btn-fight {
+  height: 100%;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+/* ===== 彈窗系統 ===== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 15, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 20px;
+}
+
+.modal-box {
+  background: linear-gradient(180deg, #131c36 0%, #090e1d 100%);
+  border: 1.5px solid var(--border-gold);
+  border-radius: 16px;
+  max-width: 820px;
+  width: 100%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+}
+
+.modal-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  font-size: 18px;
+  color: #fde68a;
+}
+
+.modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  line-height: 1.6;
+}
+
+/* 聖約三選一卡牌 */
+.augment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.augment-card {
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid #94a3b8;
+  border-radius: 14px;
+  padding: 18px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.augment-card.silver { border-color: #cbd5e1; }
+.augment-card.gold { border-color: #fbbf24; box-shadow: inset 0 0 24px rgba(251, 191, 36, 0.16); }
+.augment-card.prismatic {
+  border-color: #c084fc;
+  box-shadow: inset 0 0 28px rgba(192, 132, 252, 0.24);
+}
+
+.augment-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 28px rgba(251, 191, 36, 0.35);
+}
+
+.augment-icon {
+  font-size: 38px;
+}
+
+/* 圖鑑分頁 */
+.codex-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.codex-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12px;
+}
+
+/* 捲軸美化 */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+
+/* ===== iPhone / 行動裝置安全區與響應式佈局 ===== */
+.game-layout {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+#board-canvas {
+  touch-action: none;
+}
+
+@media (max-width: 960px) {
+  .game-layout {
+    grid-template-rows: 46px 1fr 164px;
+  }
+  .top-hud {
+    padding: 0 8px;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .stage-pill, .hp-bar-wrap, .gold-pill {
+    font-size: 11px;
+    padding: 3px 7px;
+    white-space: nowrap;
+  }
+  .hp-track {
+    width: 48px;
+  }
+  .center-area {
+    grid-template-columns: 140px 1fr 150px;
+  }
+  .side-panel {
+    padding: 6px;
+  }
+  .bottom-dock {
+    grid-template-rows: 50px 1fr;
+    padding: 4px 8px;
+  }
+  .shop-row {
+    grid-template-columns: 170px 1fr 84px;
+    gap: 6px;
+  }
+  .shop-card {
+    padding: 4px;
+    gap: 4px;
+  }
+  .shop-card-name {
+    font-size: 10px;
+  }
+  .battle-cta .btn-fight {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .augment-grid {
+    grid-template-columns: 1fr;
+  }
+}
