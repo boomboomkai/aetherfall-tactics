@@ -9,17 +9,20 @@ export interface HexLayout {
   originY: number;
 }
 
-/** 依據畫布尺寸計算六角棋盤最佳置中佈局 */
+/** 依據畫布尺寸計算六角棋盤最佳置中佈局（完整支援手機直向/橫向與桌面解析度） */
 export function computeHexLayout(canvasWidth: number, canvasHeight: number): HexLayout {
-  const maxRByW = (canvasWidth * 0.88) / ((BOARD_COLS + 0.5) * Math.sqrt(3));
-  const maxRByH = (canvasHeight * 0.82) / (BOARD_ROWS * 1.5 + 0.5);
-  const hexRadius = Math.max(24, Math.min(54, Math.floor(Math.min(maxRByW, maxRByH))));
+  const isCompact = canvasWidth < 520 || canvasHeight < 360;
+  const padW = isCompact ? 0.94 : 0.88;
+  const padH = isCompact ? 0.86 : 0.82;
+  const maxRByW = (canvasWidth * padW) / ((BOARD_COLS + 0.5) * Math.sqrt(3));
+  const maxRByH = (canvasHeight * padH) / (BOARD_ROWS * 1.5 + 0.5);
+  const hexRadius = Math.max(15, Math.min(56, Math.floor(Math.min(maxRByW, maxRByH))));
 
   const totalW = (BOARD_COLS + 0.5) * Math.sqrt(3) * hexRadius;
   const totalH = (BOARD_ROWS * 1.5 + 0.5) * hexRadius;
 
   const originX = (canvasWidth - totalW) / 2 + (Math.sqrt(3) * hexRadius) / 2;
-  const originY = (canvasHeight - totalH) / 2 + hexRadius;
+  const originY = (canvasHeight - totalH) / 2 + hexRadius + (isCompact ? 4 : 0);
 
   return { hexRadius, originX, originY };
 }

@@ -17,6 +17,8 @@ export class UIManager {
   private canvas!: HTMLCanvasElement;
 
   private selectedItemIndex: number | null = null;
+  private selectedBenchUid: string | null = null;
+  private mobileDrawer: 'none' | 'left' | 'right' = 'none';
   private inspectedUnitUid: string | null = null;
   private inspectedTraitId: TraitId | null = null;
   private showCodex = false;
@@ -31,6 +33,8 @@ export class UIManager {
   private topHudEl!: HTMLElement;
   private leftPanelEl!: HTMLElement;
   private rightPanelEl!: HTMLElement;
+  private mobileBarEl!: HTMLElement;
+  private drawerBackdropEl!: HTMLElement;
   private benchRowEl!: HTMLElement;
   private shopRowEl!: HTMLElement;
   private overlayEl!: HTMLElement;
@@ -57,8 +61,10 @@ export class UIManager {
       <div id="title-screen" class="title-screen"></div>
       <div class="game-layout">
         <header id="top-hud" class="top-hud"></header>
+        <div id="mobile-bar" class="mobile-bar"></div>
         <main class="center-area">
-          <aside id="left-panel" class="side-panel"></aside>
+          <div id="drawer-backdrop" class="drawer-backdrop"></div>
+          <aside id="left-panel" class="side-panel left"></aside>
           <section class="board-wrap">
             <canvas id="board-canvas"></canvas>
             <div id="toast-stack" class="toast-stack"></div>
@@ -76,6 +82,8 @@ export class UIManager {
 
     this.titleEl = this.root.querySelector('#title-screen')!;
     this.topHudEl = this.root.querySelector('#top-hud')!;
+    this.mobileBarEl = this.root.querySelector('#mobile-bar')!;
+    this.drawerBackdropEl = this.root.querySelector('#drawer-backdrop')!;
     this.leftPanelEl = this.root.querySelector('#left-panel')!;
     this.rightPanelEl = this.root.querySelector('#right-panel')!;
     this.benchRowEl = this.root.querySelector('#bench-row')!;
@@ -85,14 +93,23 @@ export class UIManager {
     this.roundBannerEl = this.root.querySelector('#round-banner')!;
     this.canvas = this.root.querySelector('#board-canvas') as HTMLCanvasElement;
 
-    this.renderer = new BoardRenderer(this.canvas);
-    const layout = this.renderer.resize();
-    this.state.battle.setLayout(layout);
+    this.drawerBackdropEl.addEventListener('click', () => {
+      this.mobileDrawer = 'none';
+      this.syncMobileDrawers();
+    });
 
-    window.addEventListener('resize', () => {
+    this.renderer = new BoardRenderer(this.canvas);
+    const handleResize = () => {
       const l = this.renderer.resize();
       this.state.battle.setLayout(l);
-    });
+    };
+    handleResize();
+
+    window.addEventListener('resize', handleResize);
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      const ro = new ResizeObserver(() => handleResize());
+      ro.observe(this.canvas.parentElement);
+    }
   }
 
   private bindCanvasEvents(): void {
@@ -126,6 +143,14 @@ export class UIManager {
       const boardUnit = this.state
         .getBoardUnits()
         .find(u => u.col === hex.col && u.row === hex.row);
+
+      // 若已點選備戰席英雄，點己方棋盤格可直接放上去！
+      if (this.selectedBenchUid && this.state.phase === 'prep' && hex.row >= 3) {
+        const uid = this.selectedBenchUid;
+        this.selectedBenchUid = null;
+        this.state.moveUnitToBoard(uid, hex.col, hex.row);
+        return;
+      }
 
       if (boardUnit) {
         // 如果正拿著裝備 -> 直接幫這名英雄穿戴！
@@ -203,6 +228,15 @@ export class UIManager {
         const boardUnit = this.state
           .getBoardUnits()
           .find(u => u.col === hex.col && u.row === hex.row);
+
+        // 手機一指點選備戰席英雄後，再點己方棋盤格直接放棋！
+        if (this.selectedBenchUid && this.state.phase === 'prep' && hex.row >= 3) {
+          e.preventDefault();
+          const uid = this.selectedBenchUid;
+          this.selectedBenchUid = null;
+          this.state.moveUnitToBoard(uid, hex.col, hex.row);
+          return;
+        }
 
         if (boardUnit) {
           e.preventDefault();
@@ -306,6 +340,7 @@ export class UIManager {
   public renderUI(): void {
     this.renderTitleScreen();
     this.renderTopHud();
+    this.renderMobileBar();
     this.renderLeftPanel();
     this.renderRightPanel();
     this.renderBench();
@@ -313,6 +348,63 @@ export class UIManager {
     this.renderToasts();
     this.renderRoundBanner();
     this.renderOverlay();
+    this.syncMobileDrawers();
+  }
+
+  private syncMobileDrawers(): void {
+    this.leftPanelEl.classList.toggle('drawer-open', this.mobileDrawer === 'left');
+    this.rightPanelEl.classList.toggle('drawer-open', this.mobileDrawer === 'right');
+    this.drawerBackdropEl.classList.toggle('show', this.mobileDrawer !== 'none');
+  }
+
+  private renderMobileBar(): void {
+    const activeTraits = this.state.getActiveTraits().filter(t => t.activeTierIndex >= 0);
+    const traitPills =
+      activeTraits.length > 0
+        ? activeTraits
+            .slice(0, 4)
+            .map(t => `<span class="m-trait-chip" style="border-color:${t.def.color}">${t.def.icon}${t.count}</span>`)
+            .join('')
+        : `<span class="m-trait-chip">✨ 羈絆</span>`;
+
+    const selItem = this.selectedItemIndex !== null ? ITEMS[this.state.itemBench[this.selectedItemIndex]] : null;
+    const selBench = this.selectedBenchUid ? this.state.units.find(u => u.uid === this.selectedBenchUid) : null;
+
+    let actionHint = '';
+    if (selItem) {
+      actionHint = `<span class="m-action-pill" id="m-cancel-sel">拿著 ${selItem.icon}${selItem.name}（點英雄穿戴 / 點此取消）</span>`;
+    } else if (selBench) {
+      const def = CHAMPIONS[selBench.defId];
+      actionHint = `<span class="m-action-pill" id="m-cancel-sel">已選 ${def.name.split('·')[1] ?? def.name}（點棋盤空位上場 / 點此取消）</span>`;
+    }
+
+    this.mobileBarEl.innerHTML = `
+      <button id="m-btn-left" class="m-bar-btn ${this.mobileDrawer === 'left' ? 'active' : ''}">
+        ${traitPills}
+      </button>
+      ${actionHint}
+      <button id="m-btn-right" class="m-bar-btn ${this.mobileDrawer === 'right' ? 'active' : ''}">
+        ${this.state.phase === 'battle' ? '📊 戰報' : `🔨 裝備 (${this.state.itemBench.length})`}
+      </button>
+    `;
+
+    this.mobileBarEl.querySelector('#m-btn-left')?.addEventListener('click', () => {
+      this.mobileDrawer = this.mobileDrawer === 'left' ? 'none' : 'left';
+      soundEngine.playSfx('uiClick');
+      this.syncMobileDrawers();
+      this.renderMobileBar();
+    });
+    this.mobileBarEl.querySelector('#m-btn-right')?.addEventListener('click', () => {
+      this.mobileDrawer = this.mobileDrawer === 'right' ? 'none' : 'right';
+      soundEngine.playSfx('uiClick');
+      this.syncMobileDrawers();
+      this.renderMobileBar();
+    });
+    this.mobileBarEl.querySelector('#m-cancel-sel')?.addEventListener('click', () => {
+      this.selectedItemIndex = null;
+      this.selectedBenchUid = null;
+      this.renderUI();
+    });
   }
 
   private renderTitleScreen(): void {
@@ -560,8 +652,14 @@ export class UIManager {
       el.addEventListener('click', () => {
         const idx = Number(el.dataset.itemIdx);
         this.selectedItemIndex = this.selectedItemIndex === idx ? null : idx;
+        // 手機抽屜中選取裝備後自動關閉抽屜，方便直接點擊棋盤英雄穿戴
+        if (this.selectedItemIndex !== null && this.mobileDrawer === 'right') {
+          this.mobileDrawer = 'none';
+          this.syncMobileDrawers();
+        }
         soundEngine.playSfx('uiClick');
         this.renderRightPanel();
+        this.renderMobileBar();
       });
     });
   }
@@ -577,10 +675,11 @@ export class UIManager {
         const def = CHAMPIONS[unit.defId];
         const shortName = def.name.split('·')[1] ?? def.name;
         const itemIcons = unit.items.map(id => ITEMS[id]?.icon ?? '').join('');
+        const isSel = this.selectedBenchUid === unit.uid;
         html += `
-          <div class="bench-slot filled cost-${def.cost}" data-unit-uid="${unit.uid}" title="單擊檢視/穿裝，雙擊快速上場，右鍵出售">
+          <div class="bench-slot filled cost-${def.cost} ${isSel ? 'selected' : ''}" data-unit-uid="${unit.uid}" title="單擊選取上場/檢視，雙擊快速上場，右鍵出售">
             <div class="bench-unit">
-              <div style="width:38px;height:38px;flex-shrink:0">${buildChampionPixelImg(def, 38)}</div>
+              <div class="bench-avatar">${buildChampionPixelImg(def, 38)}</div>
               <div class="bench-unit-info">
                 <div class="bench-unit-name">${shortName}</div>
                 <div class="bench-unit-sub">${'★'.repeat(unit.star)} ${itemIcons}</div>
@@ -600,6 +699,21 @@ export class UIManager {
           this.state.equipItem(this.selectedItemIndex, uid);
           this.selectedItemIndex = null;
           this.renderUI();
+          return;
+        }
+        // 在行動裝置寬度下，第一次點備戰英雄先選取（方便點棋盤空位上場），再點一次打開詳情視窗
+        if (window.innerWidth <= 900 && this.state.phase === 'prep') {
+          if (this.selectedBenchUid === uid) {
+            this.selectedBenchUid = null;
+            this.inspectedUnitUid = uid;
+            soundEngine.playSfx('uiClick');
+            this.renderUI();
+          } else {
+            this.selectedBenchUid = uid;
+            soundEngine.playSfx('uiClick');
+            this.renderBench();
+            this.renderMobileBar();
+          }
           return;
         }
         this.inspectedUnitUid = uid;

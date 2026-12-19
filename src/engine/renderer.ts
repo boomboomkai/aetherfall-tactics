@@ -55,8 +55,8 @@ export class BoardRenderer {
 
   public resize(): HexLayout {
     const rect = this.canvas.parentElement?.getBoundingClientRect();
-    const w = Math.max(480, Math.floor(rect?.width ?? 900));
-    const h = Math.max(360, Math.floor(rect?.height ?? 520));
+    const w = Math.max(240, Math.floor(rect?.width ?? 360));
+    const h = Math.max(180, Math.floor(rect?.height ?? 300));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
 
     this.canvas.width = w * dpr;
@@ -217,10 +217,17 @@ export class BoardRenderer {
     const max = state.getMaxBoardSize();
     const { w } = this.getLogicalSize();
     ctx.save();
-    ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+    const compact = w < 520;
+    ctx.font = `bold ${compact ? 11 : 13}px "Noto Sans TC", sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = count < max ? '#fbbf24' : '#38bdf8';
-    ctx.fillText(`己方部署：${count} / ${max}（拖曳英雄換位，雙擊備戰席快速上場）`, w / 2, 22);
+    ctx.fillText(
+      compact
+        ? `上場 ${count}/${max}（點備戰英雄再點空位可上場）`
+        : `己方部署：${count} / ${max}（拖曳英雄換位，雙擊備戰席快速上場）`,
+      w / 2,
+      compact ? 15 : 22
+    );
     ctx.restore();
   }
 
@@ -495,22 +502,23 @@ export class BoardRenderer {
     }
 
     // 5. 頭頂星級與血條 / 魔力條
-    const barW = Math.max(38, this.layout.hexRadius * 1.12);
-    const barH = 5.5;
+    const compact = this.layout.hexRadius < 28;
+    const barW = Math.max(26, this.layout.hexRadius * 1.15);
+    const barH = compact ? 4.5 : 5.5;
     const barX = -barW / 2;
-    const barY = -half - 7;
+    const barY = -half - (compact ? 5 : 7);
 
     const starText = '★'.repeat(star);
-    ctx.font = 'bold 10px sans-serif';
+    ctx.font = `bold ${compact ? 8 : 10}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = star === 3 ? '#fde047' : star === 2 ? '#38bdf8' : '#cbd5e1';
     ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-    ctx.lineWidth = 2.4;
-    ctx.strokeText(starText, 0, barY - 4);
-    ctx.fillText(starText, 0, barY - 4);
+    ctx.lineWidth = 2.2;
+    ctx.strokeText(starText, 0, barY - 3);
+    ctx.fillText(starText, 0, barY - 3);
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
-    ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 4.5);
+    ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 4);
 
     ctx.fillStyle = team === 'player' ? '#22c55e' : '#ef4444';
     ctx.fillRect(barX, barY, barW * Math.min(1, hpRatio), barH);
@@ -522,33 +530,34 @@ export class BoardRenderer {
     }
 
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(barX, barY + barH + 1, barW * Math.min(1, manaRatio), 2.2);
+    ctx.fillRect(barX, barY + barH + 1, barW * Math.min(1, manaRatio), compact ? 1.8 : 2.2);
 
     // 6. 腳底英雄短名與裝備小圖示
     const shortName = def.name.split('·')[1] ?? def.name.slice(0, 3);
-    ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+    ctx.font = `bold ${compact ? 8 : 10}px "Noto Sans TC", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = 'rgba(0,0,0,0.88)';
-    ctx.lineWidth = 2.6;
-    ctx.strokeText(shortName, 0, footY + 11);
+    ctx.lineWidth = 2.4;
+    ctx.strokeText(shortName, 0, footY + (compact ? 8 : 11));
     ctx.fillStyle = team === 'player' ? '#f8fafc' : '#fecdd3';
-    ctx.fillText(shortName, 0, footY + 11);
+    ctx.fillText(shortName, 0, footY + (compact ? 8 : 11));
 
     if (items.length > 0) {
-      const startX = -((items.length - 1) * 12) / 2;
-      ctx.font = '10px sans-serif';
+      const gap = compact ? 9 : 12;
+      const startX = -((items.length - 1) * gap) / 2;
+      ctx.font = `${compact ? 8 : 10}px sans-serif`;
       items.forEach((id, idx) => {
         const it = ITEMS[id];
         if (!it) return;
-        const ix = startX + idx * 12;
-        const iy = footY + 23;
+        const ix = startX + idx * gap;
+        const iy = footY + (compact ? 17 : 23);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
         ctx.beginPath();
-        ctx.arc(ix, iy, 6.5, 0, Math.PI * 2);
+        ctx.arc(ix, iy, compact ? 5 : 6.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = it.color;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.1;
         ctx.stroke();
         ctx.fillText(it.icon, ix, iy + 0.5);
       });
